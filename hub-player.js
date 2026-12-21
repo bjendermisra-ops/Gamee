@@ -14,9 +14,14 @@
     if (!w || !h) return;
     const rotate = allowRotate && h > w;
     const availableW = rotate ? h : w, availableH = rotate ? w : h;
-    const scale = Math.min(availableW / 1280, availableH / 720);
-    stage.style.setProperty('--game-width', Math.max(1, Math.floor(1280 * scale)) + 'px');
-    stage.style.setProperty('--game-height', Math.max(1, Math.floor(720 * scale)) + 'px');
+    // The Construct canvas uses scale-outer, so its viewport really expands.
+    // Keep the optional unrotated portrait preview compact, not the actual player.
+    const portraitPreview = !allowRotate && h > w;
+    const previewScale = Math.min(availableW / 1280, availableH / 720);
+    const width = portraitPreview ? Math.floor(1280 * previewScale) : availableW;
+    const height = portraitPreview ? Math.floor(720 * previewScale) : availableH;
+    stage.style.setProperty('--game-width', Math.max(1, width) + 'px');
+    stage.style.setProperty('--game-height', Math.max(1, height) + 'px');
     stage.style.setProperty('--rotation', rotate ? '90deg' : '0deg');
     stage.dataset.orientation = rotate ? 'rotated' : 'landscape';
   }
