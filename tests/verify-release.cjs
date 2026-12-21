@@ -16,19 +16,59 @@ function runFit(w,h,search=''){
  const window={addEventListener(){},dispatchEvent(){}};
  vm.runInNewContext(code,{window,document,navigator:{},location:{search,origin:'https://example.test'},URLSearchParams,requestAnimationFrame:f=>f()});
  const fw=parseInt(props['--game-width']),fh=parseInt(props['--game-height']),rotate=props['--rotation']==='90deg';
- assert((rotate?fh:fw)<=w&&(rotate?fw:fh)<=h,'frame cropped');
- assert(Math.abs(fw/fh-16/9)<0.015,'frame distorted');
  assert.equal(rotate,h>w&&search!=='?rotate=off');
- const scale=Math.min((rotate?h:w)/1280,(rotate?w:h)/720);
- assert.equal(fw,Math.floor(1280*scale));
- assert.equal(fh,Math.floor(720*scale));
+ const preview=search==='?rotate=off'&&h>w;
+ if(preview){
+  assert(fw<=w&&fh<=h);
+  assert(Math.abs(fw/fh-16/9)<0.015);
+ }else{
+  assert.equal(rotate?fh:fw,w,'unused horizontal pixels');
+  assert.equal(rotate?fw:fh,h,'unused vertical pixels');
+  // The engine must expand its logical viewport, not stretch game art.
+  const scale=Math.min(fw/1280,fh/720);
+  assert(fw/scale>=1280-1e-8&&fh/scale>=720-1e-8);
+ }
  console.log('FIT PASS',w+'×'+h,'→',fw+'×'+fh,rotate?'rotated':'normal');
 }
-for(const [w,h] of [[360,800],[390,844],[412,915],[844,390],[915,412],[1280,720],[1024,768],[768,1024],[320,568],[1920,1080]])runFit(w,h);
+for(const [w,h] of [[360,800],[390,844],[412,915],[844,390],[915,412],[1280,720],[1024,768],[768,1024],[320,568],[1920,1080],[686,1404],[1418,629],[2560,1080],[800,600]])runFit(w,h);
 runFit(390,844,'?rotate=off');
 const p=JSON.parse(read('data.json')).project;
 assert.equal(p[5].length,54);
 assert.equal(p[3].length,69);
+assert.equal(p[12],3,'Construct must use scale-outer');
+assert.equal(p[6][0][1].find(e=>e[0]===1&&e[1]==='MobileControl')[3],true);
+const decor=new Set(['TiledBackground16','TiledBackground3','TiledBackground5','TiledBackground6','TiledBackground7']);
+let backgrounds=0;
+for(const level of p[5])for(const layer of level[9])for(const i of layer[14]){
+ if(!decor.has(p[3][i[1]][0]))continue;
+ const [x,y,,w,h]=i[0];
+ assert(x<=-512&&y<=-512&&x+w>=level[1]+512&&y+h>=level[2]+512);
+ backgrounds++;
+}
+assert.equal(backgrounds,51);
+const runtime=read('scripts/c3runtime.js');
+const method=(start,end)=>runtime.slice(runtime.indexOf(start),runtime.indexOf(end,runtime.indexOf(start)));
+const scaleMethods=method('GetDisplayScale(){const fullscreenMode','GetEffectLayerScaleParam(){');
+const sizeMethod=method('_CalculateFullsizeCanvas(availableWidth,availableHeight){','_CalculateFixedSizeCanvas(');
+const engine=vm.runInNewContext('({'+scaleMethods+','+sizeMethod+'})');
+for(const [w,h] of [[1418,629],[1404,686],[1024,768],[1920,1080],[2560,1080]]){
+ let viewport;
+ const ctx={...engine,GetCurrentFullscreenMode:()=> 'scale-outer',_runtime:{
+  GetDevicePixelRatio:()=>2,GetOriginalViewportWidth:()=>1280,GetOriginalViewportHeight:()=>720,
+  SetViewportSize:(vw,vh)=>viewport=[vw,vh]
+ }};
+ ctx._CalculateFullsizeCanvas(w,h);
+ assert.equal(ctx._canvasCssWidth,w);assert.equal(ctx._canvasCssHeight,h);
+ assert.equal(ctx._canvasCssOffsetX,0);assert.equal(ctx._canvasCssOffsetY,0);
+ assert(Math.abs(w/viewport[0]-h/viewport[1])<1e-8);
+ assert(viewport[0]>=1280-1e-8&&viewport[1]>=720-1e-8);
+}
+const marginMethod=method('_GetScrollBoundMarginHorizontal(){','GetScrollLeftBound(){');
+const camera=vm.runInNewContext('({'+marginMethod.replace('}_GetScrollBoundMarginVertical','},_GetScrollBoundMarginVertical')+'})');
+const ctx={...camera,GetWidth:()=>1280,GetHeight:()=>720,GetMinLayerScale:()=>1,_runtime:{GetViewportWidth:()=>1624,GetViewportHeight:()=>720}};
+assert.equal(ctx._GetScrollBoundMarginHorizontal(),640);
+assert.equal(ctx._GetScrollBoundMarginVertical(),360);
+console.log('ENGINE PASS: full canvas, uniform scale, centered small levels, 51 extended backgrounds');
 assert.equal(p[3][5][16][1],'');
 assert.equal(p[3][5][16][4],false);
 assert(!read('data.json').includes('ca-app-pub-'));
@@ -44,7 +84,7 @@ for(const level of p[5])for(const layer of level[9])for(const inst of layer[14])
 }
 assert.equal(controls,150);
 const manifest=JSON.parse(read('offline.json'));
-assert.equal(manifest.version,2026122101);
+assert.equal(manifest.version,2026122102);
 for(const file of manifest.fileList)assert(fs.existsSync(path.join(root,file)),file+' missing');
 assert(manifest.fileList.includes('game.html')&&manifest.fileList.includes('hub-player.js'));
 assert(read('scripts/c3runtime.js').includes('async _OnBeforeRuntimeStart(properties){/* Ads disabled for Game Hub. */}'));

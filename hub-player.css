@@ -29,7 +29,7 @@ body {
   transform:translate(-50%,-50%) rotate(var(--rotation,0deg));
   transform-origin:center center;
   display:block;border:0;background:#10191b;
-  box-shadow:0 0 60px #070c0c72;
+  box-shadow:none;
   touch-action:none;
 }
 .exit-panel[hidden] { display:none; }
