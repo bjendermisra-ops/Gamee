@@ -15,10 +15,29 @@
 	<link rel="icon" type="image/png" href="icons/icon-512.png">
 
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game-options.css">
 
 
 </head>
 <body>
+<button id="gamehub-settings-launch" class="gamehub-corner" aria-label="Settings" hidden>⚙</button>
+<button id="gamehub-back" class="gamehub-corner" aria-label="Home" hidden>⌂</button>
+<div id="gamehub-options" hidden>
+  <section id="gamehub-dialog" role="dialog" aria-modal="true" aria-labelledby="gamehub-title">
+    <header class="gamehub-heading"><h2 id="gamehub-title">Options</h2><button id="gamehub-options-close" aria-label="Close options">×</button></header>
+    <div class="gamehub-audio">
+      <button id="gamehub-sound" aria-pressed="true">Sound effects <span class="option-state">ON</span></button>
+      <button id="gamehub-music" aria-pressed="true">Music <span class="option-state">ON</span></button>
+    </div>
+    <div class="gamehub-actions">
+      <button id="gamehub-home">⌂ Home</button>
+      <button id="gamehub-restart">▶ Choose level</button>
+      <button id="gamehub-done">✓ Done</button>
+    </div>
+    <p id="gamehub-options-status" role="status"></p>
+  </section>
+</div>
+<script src="game-options.js"></script>
 
 <script>
 if (location.protocol.substr(0, 4) === "file")

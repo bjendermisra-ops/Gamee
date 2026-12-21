@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 2026122102;
+const VERSION = 2026122103;
 const SCOPE = self.registration.scope;
 const PREFIX = 'rabbit-adventure-' + SCOPE + '-v';
 const CACHE = PREFIX + VERSION;

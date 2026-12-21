@@ -84,7 +84,7 @@ for(const level of p[5])for(const layer of level[9])for(const inst of layer[14])
 }
 assert.equal(controls,150);
 const manifest=JSON.parse(read('offline.json'));
-assert.equal(manifest.version,2026122102);
+assert.equal(manifest.version,2026122103);
 for(const file of manifest.fileList)assert(fs.existsSync(path.join(root,file)),file+' missing');
 assert(manifest.fileList.includes('game.html')&&manifest.fileList.includes('hub-player.js'));
 assert(read('scripts/c3runtime.js').includes('async _OnBeforeRuntimeStart(properties){/* Ads disabled for Game Hub. */}'));
@@ -92,3 +92,38 @@ assert(read('game.html').includes("connect-src 'self' data: blob:"));
 assert(read('index.html').includes('src="game.html"'));
 for(const f of ['hub-player.js','sw.js','scripts/main.js','scripts/c3runtime.js'])execFileSync(process.execPath,['--check',path.join(root,f)]);
 console.log('PASS: 54 original layouts, 69 object classes, 150 touch controls, ad events disabled, '+manifest.fileList.length+' offline files, JS syntax');
+// Modal actions must be runtime-backed and independent of Construct layout sprites.
+const obsolete = new Set([33,34,35,37,40,47,49,51,53,56]);
+for(const l of p[5])for(const layer of l[9])for(const inst of layer[14]){
+ assert(!obsolete.has(inst[1]),'legacy overlay/exit/toggle survived in '+l[0]);
+ if([41,45,54].includes(inst[1]))assert.equal(inst.at(-1)[0],true);
+}
+const eventSheet=p[6][0][1],touch=eventSheet.find(e=>e[0]===3&&e[1][1]==='Touch');
+assert.deepEqual(touch[8].map(e=>e[5]),[35,36,38]);
+assert(touch[8].slice(1).every(e=>e[7][0][1]===85));
+assert(eventSheet.find(e=>e[0]===0&&e[5]===50)[7].some(a=>a[1]===86));
+const bridge=method('// Game Hub: modal state','{\nconst C3 = self.C3;\nself.C3_GetObjectRefTable');
+const played=[],stops=[],posted=[],changes=[];
+let name='Home Screen',scale=1,key=3,reset=0;
+const audio={};
+const C3={Plugins:{System:{Acts:{}},Audio:{Acts:{Stop:t=>stops.push(t),_DoPlay:(...a)=>played.push(a)}}}};
+const manager={GetMainRunningLayout:()=>({GetName:()=>name}),IsPendingChangeMainLayout:()=>false,GetLayoutByName:n=>n,ChangeMainLayout:n=>{changes.push(n);name=n;}};
+const engineRuntime={GetLayoutManager:()=>manager,GetTimeScale:()=>scale,SetTimeScale:n=>scale=n,PostComponentMessageToDOM:(...a)=>posted.push(a),GetSingleGlobalObjectClassByCtor:()=>({GetSingleGlobalInstance:()=>({GetSdkInstance:()=>audio})}),IsLoading:()=>false,GetEventSheetManager:()=>({GetEventVariableBySID:()=>({SetValue:n=>key=n}),ResetAllGroupsInitialActivation:()=>reset++})};
+const self={C3};vm.runInNewContext(bridge,{self,WeakMap,Promise});
+const runtimeCommand=data=>self.C3_GameHubOptionsCommand(engineRuntime,data);
+C3.Plugins.System.Acts.GameHubOpenOptions.call({_runtime:engineRuntime});
+assert.equal(scale,0);assert.equal(posted.at(-1)[1],'gamehub-options-open');
+assert.equal(runtimeCommand({type:'close'}).ok,true);assert.equal(scale,1);
+runtimeCommand({type:'prefs',sound:false,music:false});
+assert.equal(self.C3_GameHubAudioAllowed(engineRuntime,false),false);
+assert.equal(self.C3_GameHubAudioAllowed(engineRuntime,true),false);assert.deepEqual(stops,['SFX','Music']);
+runtimeCommand({type:'prefs',sound:true,music:true});runtimeCommand({type:'prefs',sound:true,music:true});
+assert.equal(played.length,1);assert.equal(played[0][4],'Music');
+runtimeCommand({type:'levels'});assert.equal(name,'Level Select');
+name='Level 3';runtimeCommand({type:'open'});runtimeCommand({type:'restart'});assert.equal(name,'Level 3');assert.equal(scale,1);assert.equal(key,0);assert.equal(reset,1);
+runtimeCommand({type:'open'});runtimeCommand({type:'home'});assert.equal(name,'Home Screen');assert.equal(scale,1);
+runtimeCommand({type:'open'});C3.Plugins.System.Acts.GameHubSyncOptions.call({_runtime:engineRuntime});assert.equal(scale,1);assert.equal(posted.at(-1)[1],'gamehub-options-sync');
+assert.equal(runtimeCommand({type:'exit'}).ok,false);
+assert(manifest.fileList.includes('game-options.js')&&manifest.fileList.includes('game-options.css'));
+execFileSync(process.execPath,['--check',path.join(root,'game-options.js')]);
+console.log('OPTIONS PASS: immediate open, pause/resume, home, level selection, restart, independent audio prefs, no persistent overlays or exit');

@@ -3940,7 +3940,7 @@ false;this._objectCount=0;this._nextUid=0;this._instancesByUid=new Map;this._ins
 null;this._savegamesStorage=null;this._dispatcher=C3.New(C3.Event.Dispatcher);this._domEventHandlers=new Map;this._pendingResponsePromises=new Map;this._nextDomResponseId=0;this._didRequestDeviceOrientationEvent=false;this._didRequestDeviceMotionEvent=false;this._isReadyToHandleEvents=false;this._waitingToHandleEvents=[];this._eventObjects={"pretick":C3.New(C3.Event,"pretick",false),"tick":C3.New(C3.Event,"tick",false),"tick2":C3.New(C3.Event,"tick2",false),"instancedestroy":C3.New(C3.Event,"instancedestroy",
 false),"beforelayoutchange":C3.New(C3.Event,"beforelayoutchange",false),"layoutchange":C3.New(C3.Event,"layoutchange",false)};this._eventObjects["instancedestroy"].instance=null;this._userScriptDispatcher=C3.New(C3.Event.Dispatcher);this._userScriptEventObjects=null;const behInstSortFunc=(a,b)=>C3.BehaviorInstance.SortByTickSequence(this,a,b);this._behInstsToTick=C3.New(C3.RedBlackSet,behInstSortFunc);this._behInstsToPostTick=C3.New(C3.RedBlackSet,behInstSortFunc);this._behInstsToTick2=C3.New(C3.RedBlackSet,
 behInstSortFunc);this._jobScheduler=C3.New(C3.JobSchedulerRuntime,this,opts["jobScheduler"]);if(opts["canvas"])this._canvasManager=C3.New(C3.CanvasManager,this);this._messagePort.onmessage=e=>this["_OnMessageFromDOM"](e.data);this.AddDOMComponentMessageHandler("runtime","visibilitychange",e=>this._OnVisibilityChange(e));this.AddDOMComponentMessageHandler("runtime","wrapper-extension-message",e=>this._OnWrapperExtensionMessage(e));this.AddDOMComponentMessageHandler("runtime","opus-decode",e=>this._WasmDecodeWebMOpus(e["arrayBuffer"]));
-this.AddDOMComponentMessageHandler("runtime","get-remote-preview-status-info",()=>this._GetRemotePreviewStatusInfo());this.AddDOMComponentMessageHandler("runtime","js-invoke-function",e=>this._InvokeFunctionFromJS(e));this.AddDOMComponentMessageHandler("runtime","go-to-last-error-script",self["goToLastErrorScript"]);this.AddDOMComponentMessageHandler("runtime","offline-audio-render-completed",e=>this._OnOfflineAudioRenderCompleted(e));this._dispatcher.addEventListener("window-blur",e=>this._OnWindowBlur(e));
+this.AddDOMComponentMessageHandler("runtime","get-remote-preview-status-info",()=>this._GetRemotePreviewStatusInfo());this.AddDOMComponentMessageHandler("runtime","js-invoke-function",e=>this._InvokeFunctionFromJS(e));this.AddDOMComponentMessageHandler("runtime","gamehub-options-command",e=>self.C3_GameHubOptionsCommand(this,e));this.AddDOMComponentMessageHandler("runtime","go-to-last-error-script",self["goToLastErrorScript"]);this.AddDOMComponentMessageHandler("runtime","offline-audio-render-completed",e=>this._OnOfflineAudioRenderCompleted(e));this._dispatcher.addEventListener("window-blur",e=>this._OnWindowBlur(e));
 this._dispatcher.addEventListener("window-focus",()=>this._OnWindowFocus());this._timelineManager.AddRuntimeListeners();this._templateManager.AddRuntimeListeners();this._iRuntime=null;this._interfaceMap=new WeakMap;this._commonScriptInterfaces={keyboard:null,mouse:null,touch:null,timelineController:null,platformInfo:null};this._instancesNeedingAfterLoadMap=new WeakMap;this._instancesNeedingAfterLoadArray=[]}static Create(opts){return C3.New(C3.Runtime,opts)}Release(){C3.clearArray(this._allObjectClasses);
 this._objectClassesByName.clear();this._objectClassesBySid.clear();this._layoutManager.Release();this._layoutManager=null;this._eventSheetManager.Release();this._eventSheetManager=null;this._addonManager.Release();this._addonManager=null;this._assetManager.Release();this._assetManager=null;this._collisionEngine.Release();this._collisionEngine=null;this._timelineManager.Release();this._timelineManager=null;this._transitionManager.Release();this._transitionManager=null;this._templateManager.Release();
 this._templateManager=null;this._flowchartManager.Release();this._flowchartManager=null;this._textIconManager.Release();this._textIconManager=null;if(this._canvasManager){this._canvasManager.Release();this._canvasManager=null}this._dispatcher.Release();this._dispatcher=null;this._tickEvent=null}["_OnMessageFromDOM"](data){const type=data["type"];if(type==="event")this._OnEventFromDOM(data);else if(type==="result")this._OnResultFromDOM(data);else throw new Error(`unknown message '${type}'`);}_OnEventFromDOM(e){if(!this._isReadyToHandleEvents){this._waitingToHandleEvents.push(e);
@@ -4341,7 +4341,7 @@ this._runtime.GetAssetManager().GetProjectAudioFileUrl(ai["bufferOriginalUrl"]);
 const prefix="plugins.audio.debugger";return[{title:prefix+".tag-effects",properties:fxProps},{title:prefix+".currently-playing",properties:[{name:prefix+".currently-playing-count",value:this._lastAIState.length},...this._lastAIState.map((s,index)=>({name:"$#"+index,value:`${s["bufferOriginalUrl"]} ("${s["tags"]}") ${Math.round(s["playbackTime"]*10)/10} / ${Math.round(s["duration"]*10)/10}`}))]}]}}}
 {const C3=self.C3;C3.Plugins.Audio.Cnds={OnEnded(tagStr){return this._MatchTriggerTag(tagStr)},OnFadeEnded(tagStr){return this._MatchTriggerTag(tagStr)},PreloadsComplete(){return this._preloadCount===this._preloadTotal},AdvancedAudioSupported(){return true},IsSilent(){return this._isSilent},IsAnyPlaying(){for(const ai of this._lastAIState)if(ai["isPlaying"])return true;return false},IsTagPlaying(tagStr){return this._IsTagPlaying(tagStr)}}}
 {const C3=self.C3;const FILTER_TYPES=["lowpass","highpass","bandpass","lowshelf","highshelf","peaking","notch","allpass"];C3.Plugins.Audio.Acts={Play(file,looping,vol,stereoPan,tagStr){const ret=C3.Plugins.Audio.Acts._DoPlay.call(this,file,looping,vol,stereoPan,tagStr);this._AddActionPromise(ret);return ret},PlayFromTimeline(file,vol,tagStr,startOffset){C3.Plugins.Audio.Acts._DoPlay.call(this,file,0,vol,0,tagStr,startOffset)},async _DoPlay(file,looping,vol,stereoPan,tagStr,startOffset){if(this._isSilent)return;
-const isMusic=file[1];const info=this._runtime.GetAssetManager().GetProjectAudioFileUrl(file[0]);if(!info)return;const nextPlayTime=this._nextPlayTime;this._nextPlayTime=0;const state=this._MaybeMarkAsPlaying(file[0],tagStr,isMusic,looping!==0,this.DbToLinear(vol));try{await this.PostToDOMAsync("play",{"originalUrl":file[0],"url":info.url,"type":info.type,"isMusic":isMusic,"tags":this._SplitTags(tagStr),"isLooping":looping!==0,"vol":this.DbToLinear(vol),"stereoPan":C3.clamp(stereoPan/100,-1,1),"pos":startOffset||
+const isMusic=file[1];if(!self.C3_GameHubAudioAllowed(this._runtime,isMusic))return;tagStr=tagStr||(isMusic?"Music":"SFX");const info=this._runtime.GetAssetManager().GetProjectAudioFileUrl(file[0]);if(!info)return;const nextPlayTime=this._nextPlayTime;this._nextPlayTime=0;const state=this._MaybeMarkAsPlaying(file[0],tagStr,isMusic,looping!==0,this.DbToLinear(vol));try{await this.PostToDOMAsync("play",{"originalUrl":file[0],"url":info.url,"type":info.type,"isMusic":isMusic,"tags":this._SplitTags(tagStr),"isLooping":looping!==0,"vol":this.DbToLinear(vol),"stereoPan":C3.clamp(stereoPan/100,-1,1),"pos":startOffset||
 0,"off":nextPlayTime,"trueClock":!!self["C3_GetAudioContextCurrentTime"]})}finally{if(state)state["placeholder"]=this._runtime.GetTickCountNoSave()}},async PlayAtPosition(file,looping,vol,x,y,z,angle,innerAngle,outerAngle,outerGain,tagStr){if(this._isSilent)return;const isMusic=file[1];const info=this._runtime.GetAssetManager().GetProjectAudioFileUrl(file[0]);if(!info)return;const nextPlayTime=this._nextPlayTime;this._nextPlayTime=0;const state=this._MaybeMarkAsPlaying(file[0],tagStr,isMusic,looping!==
 0,this.DbToLinear(vol));try{await this.PostToDOMAsync("play",{"originalUrl":file[0],"url":info.url,"type":info.type,"isMusic":isMusic,"tags":this._SplitTags(tagStr),"isLooping":looping!==0,"vol":this.DbToLinear(vol),"pos":0,"off":nextPlayTime,"trueClock":!!self["C3_GetAudioContextCurrentTime"],"panning":{"x":x,"y":y,"z":z,"angle":C3.toRadians(angle),"innerAngle":C3.toRadians(innerAngle),"outerAngle":C3.toRadians(outerAngle),"outerGain":this.DbToLinear(outerGain)}})}finally{if(state)state["placeholder"]=
 this._runtime.GetTickCountNoSave()}},async PlayAtObject(file,looping,vol,objectClass,innerAngle,outerAngle,outerGain,tagStr){if(this._isSilent)return;if(!objectClass)return;const inst=objectClass.GetFirstPicked();if(!inst||!inst.GetWorldInfo())return;const wi=inst.GetWorldInfo();const layerAngle=wi.GetLayer().GetAngle();const [x,y]=this.rotatePtAround(wi.GetX(),wi.GetY(),-layerAngle,this._listenerPos[0],this._listenerPos[1]);const isMusic=file[1];const info=this._runtime.GetAssetManager().GetProjectAudioFileUrl(file[0]);
@@ -4940,6 +4940,64 @@ this._StopTicking2();break}}GetDebuggerProperties(){const prefix="behaviors.scro
 
 }
 
+// Game Hub: modal state is owned by the runtime, not persistent layout sprites.
+{
+const C3 = self.C3;
+const states = new WeakMap();
+function state(runtime) {
+  if (!states.has(runtime)) states.set(runtime,{open:false,scale:1,sound:true,music:true,started:false});
+  return states.get(runtime);
+}
+function layoutName(runtime) { return runtime.GetLayoutManager().GetMainRunningLayout()?.GetName() || ""; }
+function snapshot(runtime) { const s=state(runtime); return {layout:layoutName(runtime),sound:s.sound,music:s.music}; }
+function close(runtime) { const s=state(runtime); if(s.open){s.open=false;runtime.SetTimeScale(s.scale);} }
+function open(runtime) {
+  const s=state(runtime);
+  if(!s.open){s.open=true;s.scale=runtime.GetTimeScale();runtime.SetTimeScale(0);}
+  runtime.PostComponentMessageToDOM("runtime","gamehub-options-open",snapshot(runtime));
+  return snapshot(runtime);
+}
+function prefs(runtime,data) {
+  const s=state(runtime);
+  if(typeof data.sound==="boolean") s.sound=data.sound;
+  if(typeof data.music==="boolean") s.music=data.music;
+  const audio=runtime.GetSingleGlobalObjectClassByCtor(C3.Plugins.Audio)?.GetSingleGlobalInstance()?.GetSdkInstance();
+  if(!audio)return;
+  const acts=C3.Plugins.Audio.Acts;
+  if(!s.sound)acts.Stop.call(audio,"SFX");
+  if(!s.music){acts.Stop.call(audio,"Music");s.started=false;}
+  else if(!s.started){
+    s.started=true;
+    Promise.resolve(acts._DoPlay.call(audio,["funk-lead-loop-71557",true],1,-15,0,"Music",0)).catch(()=>{s.started=false;});
+  }
+}
+self.C3_GameHubAudioAllowed=(runtime,isMusic)=>isMusic?state(runtime).music:state(runtime).sound;
+self.C3_GameHubOptionsCommand=(runtime,data)=>{
+  if(!data||typeof data.type!=="string")return {ok:false};
+  const name=layoutName(runtime),manager=runtime.GetLayoutManager();
+  if(data.type==="prefs"){prefs(runtime,data);return {ok:true,...snapshot(runtime)};}
+  if(data.type==="open"){open(runtime);return {ok:true};}
+  if(data.type==="close"){close(runtime);return {ok:true};}
+  if(!["home","restart","levels"].includes(data.type))return {ok:false};
+  if(runtime.IsLoading()||manager.IsPendingChangeMainLayout())return {ok:false};
+  let target=data.type==="home"?"Home Screen":data.type==="levels"?"Level Select":/^Level \d+$/.test(name)?name:"Level Select";
+  const layout=manager.GetLayoutByName(target);
+  if(!layout)return {ok:false};
+  close(runtime);
+  if(target!==name||data.type==="restart"){
+    runtime.GetEventSheetManager().GetEventVariableBySID(560393557230504)?.SetValue(0);
+    manager.ChangeMainLayout(layout);
+    if(target===name)runtime.GetEventSheetManager().ResetAllGroupsInitialActivation();
+  }
+  return {ok:true};
+};
+C3.Plugins.System.Acts.GameHubOpenOptions=function(){open(this._runtime);};
+C3.Plugins.System.Acts.GameHubSyncOptions=function(){
+  close(this._runtime);
+  this._runtime.PostComponentMessageToDOM("runtime","gamehub-options-sync",snapshot(this._runtime));
+};
+}
+
 {
 const C3 = self.C3;
 self.C3_GetObjectRefTable = function () {
@@ -5028,7 +5086,9 @@ self.C3_GetObjectRefTable = function () {
 		C3.Plugins.LocalStorage.Acts.GetItem,
 		C3.Plugins.LocalStorage.Cnds.OnItemGet,
 		C3.Plugins.LocalStorage.Exps.ItemValue,
-		C3.Plugins.LocalStorage.Acts.SetItem
+		C3.Plugins.LocalStorage.Acts.SetItem,
+		C3.Plugins.System.Acts.GameHubOpenOptions,
+		C3.Plugins.System.Acts.GameHubSyncOptions
 	];
 };
 self.C3_JsPropNameTable = [

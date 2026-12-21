@@ -1,0 +1,23 @@
+/* Native-sized controls remain in the game viewport in both orientations. */
+#gamehub-options[hidden], .gamehub-corner[hidden] { display:none !important; }
+.gamehub-corner, #gamehub-options button { font:inherit; touch-action:manipulation; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.gamehub-corner { position:fixed; z-index:2147483645; top:clamp(5px,1.4vh,12px); width:clamp(32px,8vh,54px); height:clamp(32px,8vh,54px); display:grid; place-items:center; border:2px solid #bdeaff; border-radius:50%; background:linear-gradient(#53c9f0,#1262ac); color:#fff; font:bold clamp(19px,4.5vh,30px)/1 system-ui,sans-serif; text-shadow:0 2px 1px #17466e; box-shadow:0 3px 0 #104f82,0 4px 8px #0005; }
+#gamehub-back { right:clamp(6px,1.5vh,12px); }
+#gamehub-settings-launch { right:calc(clamp(32px,8vh,54px) + clamp(14px,3vh,24px)); }
+.gamehub-corner:active,#gamehub-options button:active { transform:translateY(2px); }
+#gamehub-options { position:fixed; inset:0; z-index:2147483647; display:grid; place-items:center; padding:8px; background:rgba(8,28,49,.64); color:#143c55; font:600 clamp(12px,3.2vh,17px)/1.2 system-ui,sans-serif; overscroll-behavior:contain; }
+#gamehub-dialog { box-sizing:border-box; width:min(92vw,440px); max-height:96vh; overflow:auto; padding:clamp(10px,3.4vh,22px); border:3px solid #5a9eb8; border-radius:18px; background:linear-gradient(#ecffff,#b7edf2); box-shadow:0 7px 0 #286480,0 12px 35px #0006; }
+.gamehub-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:clamp(6px,2vh,13px); }
+.gamehub-heading h2 { margin:0; font-size:clamp(19px,5vh,29px); font-weight:950; letter-spacing:-.5px; }
+#gamehub-options button { border:1px solid #66a9c2; color:#143c55; border-radius:9px; min-height:clamp(30px,8vh,46px); background:#fff; font-weight:750; padding:4px 10px; }
+#gamehub-options button:disabled,.gamehub-corner:disabled { opacity:.65; }
+#gamehub-options button:focus-visible,.gamehub-corner:focus-visible { outline:3px solid #ffba31; outline-offset:2px; }
+#gamehub-options-close { min-width:clamp(32px,8vh,43px); font-size:1.4em!important; }
+.gamehub-audio { display:grid; gap:6px; }
+.gamehub-audio button { display:flex; align-items:center; justify-content:space-between; }
+.option-state { min-width:45px; text-align:center; border-radius:20px; padding:4px; color:#fff; background:#687d86; font-size:.8em; }
+[aria-pressed=true] .option-state { background:#187948; }
+.gamehub-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:clamp(8px,2.5vh,15px); }
+#gamehub-done { grid-column:1/-1; background:linear-gradient(#ffd869,#ffab25)!important; border:2px solid #be6b16!important; color:#4b290a!important; box-shadow:0 3px 0 #ad6b24; }
+#gamehub-options-status:empty { display:none; }
+#gamehub-options-status { margin:6px 0 0; font-size:.85em; color:#a83427; text-align:center; }
